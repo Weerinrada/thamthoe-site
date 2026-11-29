@@ -87,26 +87,5 @@ npm test        # ตรวจ bundle, wake lock และ practice seams
 4. **ตั้งเวลาเตือนทำสมาธิ**: ไปที่หน้า "ภาวนา" แล้วเลือกเวลา (1–240 นาที)
 5. **สำรองข้อมูล**: กด "ส่งออกเป็นไฟล์" เพื่อดาวน์โหลด JSON สำรอง ไปนำเข้าที่เครื่องอื่นได้
 
----
 
-## การฝาก / ส่งต่อให้เพื่องทดลอง (Deploy & Share)
-
-### แนวทางปัจจุบัน (ตัวเลือก B — GitHub Actions)
-เมื่อ push โค้ดขึ้น `main` บน repository `Weerinrada/thamthoe-site` GitHub Actions จะรันทดสอบและ deploy ไปยัง GitHub Pages โดยอัตโนมัติ เว็บจะออนไลน์ที่:
-
-```
-https://weerinrada.github.io/thamthoe-site/
-```
-
-ให้ส่งลิงก์นี้แก่เพื่อนทดลองใช้งานได้เลย
-
-### วิธีส่งต่อให้เพื่องทดลองเฉพาะ (Staging / preview)
-หากต้องการให้เพื่อนทดลองฟีเจอร์ใหม่ก่อนปล่อยจริง:
-
-1. สร้าง branch ใหม่ เช่น `fix/remove-chant-filters` หรือ `feature/preview-home`
-2. Push branch นั้นขึ้น GitHub
-3. เปิด PR แล้วแชร์ลิงก์ให้เพื่อนทดลองใน PR (หรือตั้ง GitHub Pages ให้ deploy preview)
-4. เมื่อทดสอบแล้ว merge เข้า `main` จะอัปเดตเว็บจริงอัตโนมัติ
-
-> **ข้อควรระวัง:** `index.html` คือ bundle ที่ minify ไว้แล้ว ห้ามให้ Prettier/jsdelivr ฟอร์แมตไฟล์นี้ เพราะจะทำให้สคริปต์เสียและหน้าเว็บว่างเปล่า ไฟล์นี้และ `dhamma-thoe-*.html` ถูกระบุไว้ใน `.prettierignore` แล้ว
 
