@@ -79,7 +79,7 @@ npm test        # ตรวจ bundle, wake lock และ practice seams
 
 ### ขั้นตอนสำหรับผู้ใช้
 
-1. **เปิดลิงก์เว็บ** (เช่น `https://weerinrada.github.io/thamthoe-site/`)
+1. **เปิดลิงก์เว็บ** (https://thamthoe.netlify.app)
 2. **ติดตั้งเป็น PWA** (เพื่อให้ใช้งานออฟไลน์ได้):  
    - Chrome/Firefox/Safari/Edge — เปิดเว็บแล้วกด "ติดตั้งแอป (PWA)"  
    - iOS — กด "Add to Home Screen" จากเมนูแชร์
