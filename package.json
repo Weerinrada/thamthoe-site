@@ -2,7 +2,7 @@
   "name": "thamthoe-site",
   "version": "1.0.0",
   "description": "",
-  "main": "._sw.js",
+  "main": "index.html",
   "scripts": {
     "test": "node scripts/check-index-bundle.mjs && node scripts/test-wake-lock.mjs && node scripts/test-practice-seams.mjs",
     "prepare": "husky"
