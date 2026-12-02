@@ -147,4 +147,101 @@ function practiceDays(count, start = "2026-11-01T00:00:00.000Z") {
   check("no records means no milestone", m === "");
 }
 
+// --- current streak -------------------------------------------------------
+function recordAt(year, month, day, hour = 9, minute = 0) {
+  return {
+    value: {
+      date: new Date(year, month - 1, day, hour, minute).toISOString(),
+      minutes: 1,
+      type: "chant",
+    },
+  };
+}
+function streakOn(records, year, month, day) {
+  return context.thamtoeCurrentStreak(
+    records,
+    new Date(year, month - 1, day, 10)
+  );
+}
+
+{
+  check(
+    "today only counts as 1",
+    streakOn([recordAt(2026, 12, 2)], 2026, 12, 2) === 1
+  );
+  check(
+    "today and yesterday count as 2",
+    streakOn([recordAt(2026, 12, 2), recordAt(2026, 12, 1)], 2026, 12, 2) === 2
+  );
+  check(
+    "yesterday keeps the streak alive before practising today",
+    streakOn([recordAt(2026, 12, 1), recordAt(2026, 11, 30)], 2026, 12, 2) === 2
+  );
+  check(
+    "a missed day breaks the streak",
+    streakOn([recordAt(2026, 11, 30)], 2026, 12, 2) === 0
+  );
+  check(
+    "today plus a gap day only counts as 1",
+    streakOn([recordAt(2026, 12, 2), recordAt(2026, 11, 30)], 2026, 12, 2) === 1
+  );
+  check(
+    "multiple sessions on one day count once",
+    streakOn(
+      [recordAt(2026, 12, 2, 6), recordAt(2026, 12, 2, 21)],
+      2026,
+      12,
+      2
+    ) === 1
+  );
+  check(
+    "invalid dates are ignored",
+    streakOn(
+      [{ value: { date: "not-a-date" } }, recordAt(2026, 12, 2)],
+      2026,
+      12,
+      2
+    ) === 1
+  );
+  check(
+    "future records do not count yet",
+    streakOn([recordAt(2026, 12, 3)], 2026, 12, 2) === 0
+  );
+  check(
+    "streak crosses month and year boundaries",
+    streakOn([recordAt(2026, 12, 31), recordAt(2027, 1, 1)], 2027, 1, 1) === 2
+  );
+  check(
+    "date-only records are read as local days",
+    streakOn([{ value: { date: "2026-12-02" } }], 2026, 12, 2) === 1
+  );
+}
+
+{
+  // Sessions on consecutive days but far apart in clock time (00:30 then 23:00)
+  // used to reset the milestone streak because the gap exceeded 24 hours.
+  const alternating = Array.from({ length: 7 }, (_, i) =>
+    recordAt(2026, 11, 1 + i, i % 2 === 0 ? 0 : 23, i % 2 === 0 ? 30 : 0)
+  );
+  check(
+    "consecutive days unlock streak-7 regardless of session time",
+    context.thamtoeLatestMilestone(alternating) === "streak-7"
+  );
+  const sixDays = alternating.slice(0, 6);
+  check(
+    "six consecutive days do not unlock streak-7",
+    context.thamtoeLatestMilestone(sixDays) === ""
+  );
+}
+
+{
+  const alternating30 = Array.from({ length: 30 }, (_, i) =>
+    recordAt(2026, 10, 1 + i, i % 2 === 0 ? 0 : 23, i % 2 === 0 ? 30 : 0)
+  );
+  check(
+    "consecutive days unlock streak-30 regardless of session time",
+    context.thamtoeLatestMilestone(alternating30) === "streak-30"
+  );
+}
+
 process.exit(failed ? 1 : 0);
