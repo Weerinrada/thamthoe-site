@@ -30,7 +30,7 @@
 | `scripts/test-wake-lock.mjs`         | ทดสอบ helper ของ Screen Wake Lock แบบแยกหน่วย                                                    |
 | `scripts/test-practice-seams.mjs`    | ทดสอบ payload ของครั้งฝึก เวลาสวดมนต์จาก timestamp และเป้าหมายการส่งต่อไปสวดเมตตา                      |
 | `netlify.toml`, `deploy.sh`          | ตั้งค่า deploy บน Netlify และสคริปต์ช่วย deploy ขึ้น GitHub                                             |
-| `.github/workflows/deploy.yml`       | รัน `npm test` แล้วเผยแพร่ไป GitHub Pages เมื่อ push เข้า `main`                                      |
+| `.github/workflows/test.yml`         | รัน `npm test` อัตโนมัติเมื่อ push หรือเปิด PR เข้า `main`                                               |
 | `CONTEXT.md`                         | อภิธานศัพท์ของโดเมน (ชุดสวด, ครั้งฝึก, ความสม่ำเสมอ) เพื่อให้โค้ดและเอกสารใช้ภาษาเดียวกัน                      |
 
 ## รันในเครื่อง
@@ -63,8 +63,9 @@ npm test        # ตรวจ bundle, wake lock และ practice seams
 เป็น static site ไม่มี build step — อัปโหลดทุกไฟล์ในโฟลเดอร์นี้ไปยังโฮสต์ที่รองรับ HTTPS
 
 - **Netlify (หลัก):** https://thamthoe.netlify.app — ตั้ง publish directory เป็น `/` ตาม `netlify.toml`
-- **GitHub Pages (สำรอง):** https://weerinrada.github.io/thamthoe-site/ — workflow `.github/workflows/deploy.yml` รัน `npm test` แล้วเผยแพร่ branch `main` ไปที่ `gh-pages`
-- `deploy.sh` เป็นตัวช่วยรันทดสอบแล้ว commit/push ขึ้น `main` (จากนั้น workflow จะ deploy ต่อ)
+- **GitHub Pages (สำรอง):** https://weerinrada.github.io/thamthoe-site/ — GitHub Pages เผยแพร่จาก branch `main` โดยตรง (legacy build) ไม่ต้องมี workflow deploy
+- `.github/workflows/test.yml` รัน `npm test` ทุกครั้งที่ push หรือเปิด PR เข้า `main`
+- `deploy.sh` เป็นตัวช่วยรันทดสอบแล้ว commit/push ขึ้น `main` (จากนั้น Netlify และ GitHub Pages จะอัปเดตเอง)
 
 เมื่ออัปเดต `index.html` ให้เพิ่มเลข `VERSION` ใน `sw.js` ด้วย เพื่อให้เครื่องล้างแคชเก่าแล้วโหลดไฟล์ใหม่
 
