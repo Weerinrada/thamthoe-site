@@ -244,4 +244,71 @@ function streakOn(records, year, month, day) {
   );
 }
 
+// --- heatmap calendar -----------------------------------------------------
+{
+  const now = new Date(2026, 11, 11, 15, 0); // Friday 11 Dec 2026, local time
+  const records = [
+    {
+      value: {
+        date: new Date(2026, 11, 11, 9, 0).toISOString(),
+        minutes: 5,
+        type: "chant",
+      },
+    },
+    {
+      value: {
+        date: new Date(2026, 11, 11, 20, 0).toISOString(),
+        minutes: 7,
+        type: "meditation",
+      },
+    },
+    {
+      value: {
+        date: new Date(2026, 11, 10, 9, 0).toISOString(),
+        minutes: 3,
+        type: "chant",
+      },
+    },
+    { value: { date: "not-a-date", minutes: 99 } },
+  ];
+  const cal = context.thamtoeCalendar(records, now);
+  const parseKey = (key) => {
+    const [y, m, d] = key.split("-").map(Number);
+    return new Date(y, m, d);
+  };
+  check("calendar renders 5 weeks", cal.length === 35);
+  check("calendar starts on Sunday", parseKey(cal[0].key).getDay() === 0);
+  check("calendar ends on Saturday", parseKey(cal[34].key).getDay() === 6);
+  const expectedStart = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate() - now.getDay() - 28
+  );
+  check(
+    "calendar starts four weeks before the current week",
+    cal[0].key ===
+      `${expectedStart.getFullYear()}-${expectedStart.getMonth()}-${expectedStart.getDate()}`
+  );
+  check("calendar keys are unique", new Set(cal.map((c) => c.key)).size === 35);
+  check("today is marked once", cal.filter((c) => c.today).length === 1);
+  check("today minutes are summed", cal.find((c) => c.today).mins === 12);
+  check(
+    "yesterday minutes are summed",
+    cal[cal.findIndex((c) => c.today) - 1].mins === 3
+  );
+  check("future days are marked", cal.filter((c) => c.future).length === 1);
+  check(
+    "month-crossing label is a range",
+    context.thamtoeCalendarLabel(cal).includes("–")
+  );
+}
+{
+  const cal = context.thamtoeCalendar([], new Date(2026, 0, 4, 8, 0));
+  check("empty calendar still renders 5 weeks", cal.length === 35);
+  check(
+    "empty calendar has no minutes",
+    cal.every((c) => c.mins === 0)
+  );
+}
+
 process.exit(failed ? 1 : 0);
