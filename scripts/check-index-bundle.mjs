@@ -74,6 +74,8 @@ const requiredFeatures = [
   "ไปนั่งสมาธิ",
   "ไปหน้าบทสวด",
   "ความสม่ำเสมอ",
+  '"aria-live":"polite"',
+  '"aria-current"',
 ];
 for (const label of requiredFeatures) {
   if (!html.includes(label)) {
