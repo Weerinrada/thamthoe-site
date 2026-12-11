@@ -76,6 +76,8 @@ const requiredFeatures = [
   "ความสม่ำเสมอ",
   '"aria-live":"polite"',
   '"aria-current"',
+  "thamtoe-update-ready",
+  "thamtoe_ios_tip_dismissed",
 ];
 for (const label of requiredFeatures) {
   if (!html.includes(label)) {

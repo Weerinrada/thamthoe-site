@@ -398,6 +398,22 @@ function streakOn(records, year, month, day) {
   );
 }
 
+// --- hash routes ---------------------------------------------------------
+{
+  const route = (hash) => {
+    context.location = { hash };
+    return context._tabFromHash();
+  };
+  check(
+    "hash #/journal opens the journal tab",
+    route("#/journal") === "journal"
+  );
+  check("hash without a slash still works", route("#prayers") === "prayers");
+  check("hash #/profile opens settings", route("#/profile") === "profile");
+  check("unknown hash falls back to home", route("#/nope") === "home");
+  check("empty hash falls back to home", route("") === "home");
+}
+
 // --- wan phra per month --------------------------------------------------
 {
   const dec = context.thamtoeWanPhraInMonth(new Date(2026, 11, 11));
