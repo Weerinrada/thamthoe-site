@@ -398,4 +398,30 @@ function streakOn(records, year, month, day) {
   );
 }
 
+// --- journal draft (survives a reload) -----------------------------------
+{
+  const store = new Map();
+  context.localStorage = {
+    getItem: (k) => (store.has(k) ? store.get(k) : null),
+    setItem: (k, v) => store.set(k, String(v)),
+    removeItem: (k) => store.delete(k),
+  };
+  check("draft starts empty", !context._jdraftRead().title);
+  context._jdraftSet({ title: "ร่าง" });
+  check("draft saves the title", context._jdraftRead().title === "ร่าง");
+  context._jdraftSet({ body: "เนื้อหา" });
+  check(
+    "draft merges the body",
+    context._jdraftRead().title === "ร่าง" &&
+      context._jdraftRead().body === "เนื้อหา"
+  );
+  context._jdraftClear();
+  check(
+    "draft is cleared after saving",
+    !context._jdraftRead().title && !context._jdraftRead().body
+  );
+  context._jdraftSet({ title: "", body: "" });
+  check("empty draft is not stored", !store.has("thamtoe_journal_draft"));
+}
+
 process.exit(failed ? 1 : 0);
