@@ -22,18 +22,19 @@
 
 ## โครงสร้างไฟล์
 
-| ไฟล์                                  | รายละเอียด                                                                                       |
-| ------------------------------------ | ----------------------------------------------------------------------------------------------- |
-| `index.html`                         | แอปทั้งหมด: React + Tailwind + โค้ดแอป รวมอยู่ในไฟล์เดียว (bundle ที่ build ไว้แล้ว)                       |
-| `sw.js`                              | Service worker สำหรับเก็บแอปและฟอนต์ไว้ในเครื่องแบบออฟไลน์                                             |
-| `manifest.webmanifest`               | ตั้งค่า PWA (ชื่อ, ไอคอน, `id`, `shortcuts`, `display_override`)                                     |
-| `icon-*.png`, `apple-touch-icon.png` | ไอคอนสำหรับ PWA และ iOS                                                                          |
-| `scripts/check-index-bundle.mjs`     | ทดสอบว่า inline script ทุกตัวใน `index.html` parse ได้ มี mount ไปยัง `#root` และไม่มีฟีเจอร์จำลองที่ถอดออก |
-| `scripts/test-wake-lock.mjs`         | ทดสอบ helper ของ Screen Wake Lock แบบแยกหน่วย                                                    |
-| `scripts/test-practice-seams.mjs`    | ทดสอบ payload ของครั้งฝึก เวลาสวดมนต์จาก timestamp และเป้าหมายการส่งต่อไปสวดเมตตา                      |
-| `netlify.toml`, `deploy.sh`          | ตั้งค่า deploy บน Netlify และสคริปต์ช่วย deploy ขึ้น GitHub                                             |
-| `.github/workflows/test.yml`         | รัน `npm test` อัตโนมัติเมื่อ push หรือเปิด PR เข้า `main`                                               |
-| `CONTEXT.md`                         | อภิธานศัพท์ของโดเมน (ชุดสวด, ครั้งฝึก, ความสม่ำเสมอ) เพื่อให้โค้ดและเอกสารใช้ภาษาเดียวกัน                      |
+| ไฟล์                                  | รายละเอียด                                                                                                         |
+| ------------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
+| `index.html`                         | แอปทั้งหมด: React + Tailwind + โค้ดแอป รวมอยู่ในไฟล์เดียว (bundle ที่ build ไว้แล้ว)                                         |
+| `sw.js`                              | Service worker สำหรับเก็บแอปและฟอนต์ไว้ในเครื่องแบบออฟไลน์                                                               |
+| `manifest.webmanifest`               | ตั้งค่า PWA (ชื่อ, ไอคอน, `id`, `shortcuts`, `display_override`)                                                       |
+| `icon-*.png`, `apple-touch-icon.png` | ไอคอนสำหรับ PWA และ iOS                                                                                            |
+| `splash/*.jpg`                       | ภาพเปิดแอป (launch screen) บน iPhone/iPad ทั้งโหมดสว่างและมืด ตามขนาดจอที่ระบุใน `<link rel="apple-touch-startup-image">` |
+| `scripts/check-index-bundle.mjs`     | ทดสอบว่า inline script ทุกตัวใน `index.html` parse ได้ มี mount ไปยัง `#root` และไม่มีฟีเจอร์จำลองที่ถอดออก                   |
+| `scripts/test-wake-lock.mjs`         | ทดสอบ helper ของ Screen Wake Lock แบบแยกหน่วย                                                                      |
+| `scripts/test-practice-seams.mjs`    | ทดสอบ payload ของครั้งฝึก เวลาสวดมนต์จาก timestamp และเป้าหมายการส่งต่อไปสวดเมตตา                                        |
+| `netlify.toml`, `deploy.sh`          | ตั้งค่า deploy บน Netlify และสคริปต์ช่วย deploy ขึ้น GitHub                                                               |
+| `.github/workflows/test.yml`         | รัน `npm test` อัตโนมัติเมื่อ push หรือเปิด PR เข้า `main`                                                                 |
+| `CONTEXT.md`                         | อภิธานศัพท์ของโดเมน (ชุดสวด, ครั้งฝึก, ความสม่ำเสมอ) เพื่อให้โค้ดและเอกสารใช้ภาษาเดียวกัน                                        |
 
 ## รันในเครื่อง
 
