@@ -1,4 +1,5 @@
 {
+  "id": "./",
   "name": "ธรรมเถอะ",
   "short_name": "ธรรมเถอะ",
   "description": "แอปสวดมนต์และภาวนา ชุดสวดของฉัน บันทึกสภาวธรรม",
@@ -6,12 +7,33 @@
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
   "orientation": "portrait",
   "background_color": "#f7f2e7",
   "theme_color": "#122a4d",
+  "shortcuts": [
+    { "name": "บทสวด", "short_name": "บทสวด", "url": "./#/prayers" },
+    { "name": "ภาวนา", "short_name": "ภาวนา", "url": "./#/meditate" },
+    { "name": "บันทึกสภาวธรรม", "short_name": "บันทึก", "url": "./#/journal" }
+  ],
   "icons": [
-    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ]
 }
