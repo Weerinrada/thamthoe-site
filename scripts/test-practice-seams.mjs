@@ -398,6 +398,24 @@ function streakOn(records, year, month, day) {
   );
 }
 
+// --- wan phra per month --------------------------------------------------
+{
+  const dec = context.thamtoeWanPhraInMonth(new Date(2026, 11, 11));
+  check(
+    "December 2026 wan phra days",
+    JSON.stringify(dec) === JSON.stringify([2, 9, 17, 24])
+  );
+  const jan = context.thamtoeWanPhraInMonth(new Date(2026, 0, 15));
+  check(
+    "January 2026 wan phra days",
+    JSON.stringify(jan) === JSON.stringify([3, 11, 18, 26])
+  );
+  check(
+    "every listed day is a wan phra",
+    dec.every((d) => context.thamtoeWanPhra(new Date(2026, 11, d)))
+  );
+}
+
 // --- journal draft (survives a reload) -----------------------------------
 {
   const store = new Map();
