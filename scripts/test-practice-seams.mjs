@@ -311,4 +311,91 @@ function streakOn(records, year, month, day) {
   );
 }
 
+// --- Thai lunar calendar / wan phra -------------------------------------
+{
+  const l = context.thamtoeLunarDate(new Date(2026, 11, 11, 9, 0));
+  check("today has a lunar date", !!l);
+  check(
+    "today is waxing 2nd of month 1",
+    l.phase === "ขึ้น" && l.day === 2 && l.month === 1
+  );
+  check("today is not a wan phra", l.wanPhra === false);
+
+  const next = context.thamtoeNextWanPhra(new Date(2026, 11, 11, 9, 0));
+  check(
+    "next wan phra is 17 December 2026",
+    next && next.date.getDate() === 17 && next.date.getMonth() === 11
+  );
+  check(
+    "next wan phra is waxing 8th",
+    next.lunar.phase === "ขึ้น" && next.lunar.day === 8
+  );
+  check("next wan phra is not today", next.isToday === false);
+  check(
+    "label reads like a Thai calendar",
+    context.thamtoeLunarLabel(next.lunar) === "ขึ้น 8 ค่ำ เดือน 1"
+  );
+
+  // Ground truth for 2026 from a published Thai calendar.
+  const WAN_PHRA_2026 = {
+    1: [3, 11, 18, 26],
+    2: [2, 10, 16, 24],
+    3: [3, 11, 18, 26],
+    4: [2, 10, 16, 24],
+    5: [1, 9, 16, 24, 31],
+    6: [8, 14, 22, 29],
+    7: [7, 14, 22, 29],
+    8: [6, 13, 21, 28],
+    9: [5, 11, 19, 26],
+    10: [4, 11, 19, 26],
+    11: [3, 9, 17, 24],
+    12: [2, 9, 17, 24],
+  };
+  let mismatches = 0;
+  for (let m = 1; m <= 12; m++) {
+    const days = new Date(2026, m, 0).getDate();
+    for (let d = 1; d <= days; d++) {
+      const expected = WAN_PHRA_2026[m].includes(d);
+      if (context.thamtoeWanPhra(new Date(2026, m - 1, d)) !== expected)
+        mismatches++;
+    }
+  }
+  check(
+    "all 2026 wan phra days match the published calendar",
+    mismatches === 0
+  );
+
+  check(
+    "the 2026 Makha Bucha full moon is wan phra",
+    context.thamtoeWanPhra(new Date(2026, 2, 3))
+  );
+  check(
+    "the 2026 Visakha Bucha full moon is wan phra",
+    context.thamtoeWanPhra(new Date(2026, 4, 31))
+  );
+  check(
+    "the 2026 Asalha Bucha full moon is wan phra",
+    context.thamtoeWanPhra(new Date(2026, 6, 29))
+  );
+  check(
+    "the day after a full moon is not wan phra",
+    context.thamtoeWanPhra(new Date(2026, 6, 30)) === false
+  );
+  check(
+    "leap-month label marks the second eighth month",
+    context
+      .thamtoeLunarLabel(context.thamtoeLunarDate(new Date(2026, 6, 29)))
+      .includes("(หลัง)")
+  );
+
+  check(
+    "lunar dates are unavailable far outside the supported range",
+    context.thamtoeLunarDate(new Date(1850, 0, 1)) === null
+  );
+  check(
+    "wan phra is unavailable far outside the supported range",
+    context.thamtoeWanPhra(new Date(1850, 0, 1)) === false
+  );
+}
+
 process.exit(failed ? 1 : 0);
