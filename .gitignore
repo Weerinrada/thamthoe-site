@@ -3,3 +3,9 @@ node_modules/
 # macOS metadata files
 ._
 .DS_Store
+
+# internal notes/artifacts kept out of the published site
+internal/
+
+# build output (contains only the files the public site serves)
+dist/

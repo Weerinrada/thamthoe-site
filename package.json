@@ -5,6 +5,7 @@
   "main": "index.html",
   "scripts": {
     "test": "node scripts/check-index-bundle.mjs && node scripts/test-wake-lock.mjs && node scripts/test-practice-seams.mjs",
+    "build": "node scripts/build.mjs",
     "prepare": "husky"
   },
   "repository": {
