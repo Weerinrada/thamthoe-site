@@ -398,6 +398,134 @@ function streakOn(records, year, month, day) {
   );
 }
 
+// --- local storage writes ------------------------------------------------
+// The storage layer sits earlier in the bundle than the practice seams, so it
+// gets its own slice and context with a controllable localStorage.
+const storeStart = bundle.indexOf("var _TK=");
+const storeEnd = bundle.indexOf("function thamtoeCalendar(");
+if (storeStart < 0 || storeEnd < storeStart) {
+  console.error("FAIL: local storage layer not found in index.html");
+  process.exit(1);
+}
+const storeSrc = bundle.slice(storeStart, storeEnd);
+
+function storeHarness(failure) {
+  const events = [];
+  const ls = {
+    raw: null,
+    getItem() {
+      return ls.raw;
+    },
+    setItem(_key, value) {
+      if (failure) {
+        const error = new Error("write failed");
+        error.name = failure;
+        throw error;
+      }
+      ls.raw = value;
+    },
+    removeItem() {
+      ls.raw = null;
+    },
+  };
+  const ctx = vm.createContext({
+    console,
+    localStorage: ls,
+    window: { dispatchEvent: (event) => events.push(event) },
+    CustomEvent: class {
+      constructor(type, init) {
+        this.type = type;
+        this.detail = init && init.detail;
+      }
+    },
+  });
+  vm.runInContext(storeSrc, ctx);
+  return { ctx, ls, events };
+}
+
+{
+  const { ctx, ls } = storeHarness(null);
+  const created = ctx._local("records.create", {
+    collection: "thamtoe_journal",
+    value: { title: "หนึ่ง" },
+    idempotency_key: "k1",
+  });
+  check("create returns the stored record", created.value.title === "หนึ่ง");
+  check("create persists to localStorage", !!ls.raw && ls.raw.includes("หนึ่ง"));
+  const listed = ctx._local("records.list", { collection: "thamtoe_journal" });
+  check("list returns the persisted record", listed.records.length === 1);
+  const again = ctx._local("records.create", {
+    collection: "thamtoe_journal",
+    value: { title: "ซ้ำ" },
+    idempotency_key: "k1",
+  });
+  check(
+    "idempotency key prevents duplicates",
+    again.id === created.id &&
+      ctx._local("records.list", { collection: "thamtoe_journal" }).records
+        .length === 1
+  );
+  ctx._local("records.replace", {
+    collection: "thamtoe_journal",
+    id: created.id,
+    value: { title: "แก้" },
+  });
+  check(
+    "replace persists the new value",
+    ctx._local("records.list", { collection: "thamtoe_journal" }).records[0]
+      .value.title === "แก้"
+  );
+  ctx._local("records.delete", {
+    collection: "thamtoe_journal",
+    id: created.id,
+  });
+  check(
+    "delete removes the record",
+    ctx._local("records.list", { collection: "thamtoe_journal" }).records
+      .length === 0
+  );
+}
+
+{
+  const { ctx, events, ls } = storeHarness("QuotaExceededError");
+  let message = "";
+  try {
+    ctx._local("records.create", {
+      collection: "thamtoe_journal",
+      value: { title: "เต็ม" },
+    });
+  } catch (error) {
+    message = error.message;
+  }
+  check("a full device surfaces a Thai error", message.includes("เต็ม"));
+  check(
+    "a failed write is not reported as saved",
+    ctx._local("records.list", { collection: "thamtoe_journal" }).records
+      .length === 0
+  );
+  check(
+    "a failed write emits an event for the UI",
+    events.length === 1 &&
+      events[0].type === "thamtoe-storage-error" &&
+      events[0].detail.message === message
+  );
+  check("a failed write leaves storage untouched", ls.raw === null);
+}
+
+{
+  const { ctx } = storeHarness("SecurityError");
+  let message = "";
+  try {
+    ctx._local("records.create", {
+      collection: "thamtoe_journal",
+      value: { title: "ปิด" },
+    });
+  } catch (error) {
+    message = error.message;
+  }
+  check("blocked storage explains itself", message.includes("อนุญาต"));
+}
+
 // --- hash routes ---------------------------------------------------------
 {
   const route = (hash) => {

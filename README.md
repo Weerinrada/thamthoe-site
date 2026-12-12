@@ -31,9 +31,14 @@
 | `splash/*.jpg`                       | ภาพเปิดแอป (launch screen) บน iPhone/iPad ทั้งโหมดสว่างและมืด ตามขนาดจอที่ระบุใน `<link rel="apple-touch-startup-image">` |
 | `scripts/check-index-bundle.mjs`     | ทดสอบว่า inline script ทุกตัวใน `index.html` parse ได้ มี mount ไปยัง `#root` และไม่มีฟีเจอร์จำลองที่ถอดออก                   |
 | `scripts/test-wake-lock.mjs`         | ทดสอบ helper ของ Screen Wake Lock แบบแยกหน่วย                                                                      |
-| `scripts/test-practice-seams.mjs`    | ทดสอบ payload ของครั้งฝึก เวลาสวดมนต์จาก timestamp และเป้าหมายการส่งต่อไปสวดเมตตา                                        |
-| `netlify.toml`, `deploy.sh`          | ตั้งค่า deploy บน Netlify และสคริปต์ช่วย deploy ขึ้น GitHub                                                               |
+| `scripts/test-practice-seams.mjs`    | ทดสอบ payload ของครั้งฝึก เวลาสวดมนต์จาก timestamp เป้าหมายการส่งต่อไปสวดเมตตา และการเขียน/ลบข้อมูลในเครื่อง (รวมกรณีพื้นที่เต็ม)   |
+| `scripts/build.mjs`                  | สร้าง `dist/` ที่มีเฉพาะไฟล์สำหรับผู้ใช้ แล้วตรวจว่าไม่มีไฟล์ภายในหลุดเข้าไป                                                      |
+| `robots.txt`                         | อนุญาตให้ค้นหา index เว็บไซต์ทั้งหมด                                                                                     |
+| `netlify.toml`                       | ตั้งค่า deploy บน Netlify (build → `dist/`) พร้อม header ความปลอดภัย                                                   |
+| `deploy.sh`                          | สคริปต์ช่วย deploy ขึ้น GitHub (ไม่ได้ถูกเผยแพร่บนเว็บ)                                                                     |
+| `internal/`                          | โน้ตและไฟล์ตรวจสอบภายใน (gitignore ไว้ ไม่ถูกเผยแพร่)                                                                   |
 | `.github/workflows/test.yml`         | รัน `npm test` อัตโนมัติเมื่อ push หรือเปิด PR เข้า `main`                                                                 |
+| `.github/workflows/pages.yml`        | build แล้วเผยแพร่เฉพาะ `dist/` ขึ้น GitHub Pages                                                                      |
 | `CONTEXT.md`                         | อภิธานศัพท์ของโดเมน (ชุดสวด, ครั้งฝึก, ความสม่ำเสมอ) เพื่อให้โค้ดและเอกสารใช้ภาษาเดียวกัน                                        |
 
 ## รันในเครื่อง
@@ -50,25 +55,28 @@ python3 -m http.server 8080
 
 แอปเรียก `POST actions` เพื่อบันทึก/อ่านข้อมูล (collections: `thamtoe_custom_set`, `thamtoe_journal`, `thamtoe_reading_prefs`, `thamtoe_sessions`) หากเชื่อมต่อไม่ได้จะ fallback ไปเก็บใน `localStorage` ที่คีย์ `thamtoe_records_v1` แทน และแจ้งว่าเป็นโหมดออฟไลน์ชั่วคราว
 
+พื้นที่เก็บข้อมูลในเครื่องขึ้นกับเบราว์เซอร์ของแต่ละเครื่อง (มักราว 5 MB ไม่ใช่จำนวนรายการที่กำหนดตายตัว) ถ้าเขียนข้อมูลไม่สำเร็จเพราะพื้นที่เต็มหรือเบราว์เซอร์ไม่อนุญาต (เช่น โหมดส่วนตัว) แอปจะไม่รายงานว่าบันทึกสำเร็จ แต่จะขึ้นแถบเตือนพร้อมทางไปหน้าสำรองข้อมูล เพื่อให้ส่งออกไฟล์หรือล้างข้อมูลเก่าก่อน
+
 ## การพัฒนา
 
 ```bash
 npm install
-npm test        # ตรวจ bundle, wake lock และ practice seams
+npm test        # ตรวจ bundle, wake lock, practice seams และการเขียนข้อมูลในเครื่อง
+npm run build   # สร้าง dist/ ที่มีเฉพาะไฟล์สำหรับเผยแพร่
 ```
 
 มี Husky pre-commit hook ที่รัน `lint-staged` (Prettier เฉพาะไฟล์ที่ staged) แล้วตามด้วย `npm test`
 
-> **ข้อควรระวัง:** `index.html` คือ bundle ที่ minify ไว้แล้ว ห้ามให้ Prettier/jsdelivr ฟอร์แมตไฟล์นี้ เพราะจะทำให้สคริปต์เสียและหน้าเว็บว่างเปล่า ไฟล์นี้และ `dhamma-thoe-*.html` ถูกระบุไว้ใน `.prettierignore` แล้ว
+> **ข้อควรระวัง:** `index.html` คือ bundle ที่ minify ไว้แล้ว ห้ามให้ Prettier/jsdelivr ฟอร์แมตไฟล์นี้ เพราะจะทำให้สคริปต์เสียและหน้าเว็บว่างเปล่า ไฟล์นี้ถูกระบุไว้ใน `.prettierignore` แล้ว
 
 ## การ deploy
 
-เป็น static site ไม่มี build step — อัปโหลดทุกไฟล์ในโฟลเดอร์นี้ไปยังโฮสต์ที่รองรับ HTTPS
+เป็น static site ที่มีขั้นตอน build สั้น ๆ: `npm run build` จะคัดลอกเฉพาะไฟล์สำหรับผู้ใช้ (`index.html`, `sw.js`, manifest, ไอคอน, `splash/`, `robots.txt`) ไปไว้ใน `dist/` แล้วโฮสต์เผยแพร่เฉพาะโฟลเดอร์นั้น ไฟล์ภายในอย่าง `README.md`, `package.json`, `scripts/` และ `internal/` จึงไม่ถูกเผยแพร่บนเว็บ
 
-- **Netlify (หลัก):** https://thamthoe.netlify.app — ตั้ง publish directory เป็น `/` ตาม `netlify.toml`
-- **GitHub Pages (สำรอง):** https://weerinrada.github.io/thamthoe-site/ — GitHub Pages เผยแพร่จาก branch `main` โดยตรง (legacy build) ไม่ต้องมี workflow deploy
+- **Netlify (หลัก):** https://thamthoe.netlify.app — รัน `npm run build` แล้ว publish `dist/` ตาม `netlify.toml` พร้อม header `X-Content-Type-Options`, `Referrer-Policy` และ `Cache-Control` สำหรับ `index.html`/`sw.js`
+- **GitHub Pages (สำรอง):** https://weerinrada.github.io/thamthoe-site/ — เผยแพร่ด้วย GitHub Actions (`.github/workflows/pages.yml`) จาก `dist/` เท่านั้น ต้องตั้งค่า Pages → Build and deployment → Source เป็น **GitHub Actions**
 - `.github/workflows/test.yml` รัน `npm test` ทุกครั้งที่ push หรือเปิด PR เข้า `main`
-- `deploy.sh` เป็นตัวช่วยรันทดสอบแล้ว commit/push ขึ้น `main` (จากนั้น Netlify และ GitHub Pages จะอัปเดตเอง)
+- `deploy.sh` เป็นตัวช่วยรันทดสอบแล้ว commit/push ขึ้น `main` (จากนั้น Netlify และ GitHub Actions จะ build และอัปเดตเอง)
 
 เมื่ออัปเดต `index.html` ให้เพิ่มเลข `VERSION` ใน `sw.js` ด้วย เพื่อให้เครื่องล้างแคชเก่าแล้วโหลดไฟล์ใหม่
 
