@@ -526,6 +526,144 @@ function storeHarness(failure) {
   check("blocked storage explains itself", message.includes("อนุญาต"));
 }
 
+// --- network calls fall back to local storage -----------------------------
+// Ne() waits at most _NET_TIMEOUT_MS for /actions, then uses the local store.
+const netStart = bundle.indexOf("var _NET_TIMEOUT_MS=");
+const netEnd = bundle.indexOf("var thamtoeWakeHandle", netStart);
+if (netStart < 0 || netEnd < netStart) {
+  console.error("FAIL: network seam not found in index.html");
+  process.exit(1);
+}
+const netSrc = bundle.slice(netStart, netEnd);
+
+function netHarness({ onLine = true, fetchImpl }) {
+  const calls = { fetch: 0, local: [], signals: [] };
+  const ctx = vm.createContext({
+    console,
+    navigator: { onLine },
+    AbortController,
+    setTimeout,
+    clearTimeout,
+    fetch: (url, init) => {
+      calls.fetch += 1;
+      calls.signals.push(init && init.signal);
+      return fetchImpl(url, init);
+    },
+    _local: (action) => {
+      calls.local.push(action);
+      return { local: true, action };
+    },
+  });
+  vm.runInContext(netSrc, ctx);
+  return { ctx, calls };
+}
+
+{
+  const { ctx, calls } = netHarness({
+    fetchImpl: async () => ({
+      ok: true,
+      text: async () => '{"data":{"saved":1}}',
+    }),
+  });
+  const result = await ctx.Ne("records.create", {
+    collection: "thamtoe_journal",
+  });
+  check("a reachable server returns its data", result.saved === 1);
+  check("a reachable server skips the local store", calls.local.length === 0);
+  check(
+    "the request carries an abort signal",
+    calls.signals.length === 1 && calls.signals[0] instanceof AbortSignal
+  );
+}
+
+{
+  const { ctx, calls } = netHarness({
+    fetchImpl: async () => {
+      throw new Error("no network");
+    },
+  });
+  const result = await ctx.Ne("records.create", {
+    collection: "thamtoe_journal",
+  });
+  check("a network error falls back to the local store", result.local === true);
+  check(
+    "the fallback keeps the original action",
+    calls.local[0] === "records.create"
+  );
+}
+
+{
+  const { ctx } = netHarness({
+    fetchImpl: async () => ({
+      ok: true,
+      text: async () => '{"error":"boom"}',
+    }),
+  });
+  let message = "";
+  try {
+    await ctx.Ne("records.create", { collection: "thamtoe_journal" });
+  } catch (error) {
+    message = error.message;
+  }
+  check("a server error is surfaced, not hidden", message === "boom");
+}
+
+{
+  const { ctx } = netHarness({
+    fetchImpl: async () => ({ ok: false, text: async () => '{"data":{}}' }),
+  });
+  let message = "";
+  try {
+    await ctx.Ne("records.create", { collection: "thamtoe_journal" });
+  } catch (error) {
+    message = error.message;
+  }
+  check(
+    "an unsuccessful response is treated as a connection problem",
+    message === "เชื่อมต่อไม่ได้"
+  );
+}
+
+{
+  const { ctx, calls } = netHarness({
+    onLine: false,
+    fetchImpl: async () => ({ ok: true, text: async () => "{}" }),
+  });
+  const result = await ctx.Ne("records.list", {
+    collection: "thamtoe_journal",
+  });
+  check("a device that is offline skips the network", calls.fetch === 0);
+  check(
+    "a device that is offline reads locally right away",
+    result.local === true
+  );
+}
+
+{
+  let aborted = false;
+  const { ctx, calls } = netHarness({
+    fetchImpl: (_url, init) =>
+      new Promise((_resolve, reject) => {
+        init.signal.addEventListener("abort", () => {
+          aborted = true;
+          const error = new Error("aborted");
+          error.name = "AbortError";
+          reject(error);
+        });
+      }),
+  });
+  ctx._NET_TIMEOUT_MS = 20;
+  const result = await ctx.Ne("records.create", {
+    collection: "thamtoe_journal",
+  });
+  check("a hanging request is aborted", aborted === true);
+  check(
+    "a hanging request falls back to the local store",
+    result.local === true
+  );
+  check("the hanging request is only tried once", calls.fetch === 1);
+}
+
 // --- hash routes ---------------------------------------------------------
 {
   const route = (hash) => {
