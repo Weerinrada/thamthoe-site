@@ -53,7 +53,7 @@ python3 -m http.server 8080
 
 ## ข้อมูลและการจัดเก็บ
 
-แอปเรียก `POST actions` เพื่อบันทึก/อ่านข้อมูล (collections: `thamtoe_custom_set`, `thamtoe_journal`, `thamtoe_reading_prefs`, `thamtoe_sessions`) หากเชื่อมต่อไม่ได้จะ fallback ไปเก็บใน `localStorage` ที่คีย์ `thamtoe_records_v1` แทน และแจ้งว่าเป็นโหมดออฟไลน์ชั่วคราว
+แอปเรียก `POST actions` เพื่อบันทึก/อ่านข้อมูล (collections: `thamtoe_custom_set`, `thamtoe_journal`, `thamtoe_reading_prefs`, `thamtoe_sessions`) หากเชื่อมต่อไม่ได้ จะรอไม่เกิน 4 วินาที (ตัดด้วย `AbortController`) แล้ว fallback ไปเก็บใน `localStorage` ที่คีย์ `thamtoe_records_v1` แทน และแจ้งว่าเป็นโหมดออฟไลน์ชั่วคราว ถ้าเครื่องรู้ตัวว่าออฟไลน์อยู่แล้วจะข้ามการเรียกเครือข่ายไปอ่านในเครื่องทันที
 
 พื้นที่เก็บข้อมูลในเครื่องขึ้นกับเบราว์เซอร์ของแต่ละเครื่อง (มักราว 5 MB ไม่ใช่จำนวนรายการที่กำหนดตายตัว) ถ้าเขียนข้อมูลไม่สำเร็จเพราะพื้นที่เต็มหรือเบราว์เซอร์ไม่อนุญาต (เช่น โหมดส่วนตัว) แอปจะไม่รายงานว่าบันทึกสำเร็จ แต่จะขึ้นแถบเตือนพร้อมทางไปหน้าสำรองข้อมูล เพื่อให้ส่งออกไฟล์หรือล้างข้อมูลเก่าก่อน
 
@@ -73,8 +73,8 @@ npm run build   # สร้าง dist/ ที่มีเฉพาะไฟล�
 
 เป็น static site ที่มีขั้นตอน build สั้น ๆ: `npm run build` จะคัดลอกเฉพาะไฟล์สำหรับผู้ใช้ (`index.html`, `sw.js`, manifest, ไอคอน, `splash/`, `robots.txt`) ไปไว้ใน `dist/` แล้วโฮสต์เผยแพร่เฉพาะโฟลเดอร์นั้น ไฟล์ภายในอย่าง `README.md`, `package.json`, `scripts/` และ `internal/` จึงไม่ถูกเผยแพร่บนเว็บ
 
-- **Netlify (หลัก):** https://thamthoe.netlify.app — รัน `npm run build` แล้ว publish `dist/` ตาม `netlify.toml` พร้อม header `X-Content-Type-Options`, `Referrer-Policy` และ `Cache-Control` สำหรับ `index.html`/`sw.js`
-- **GitHub Pages (สำรอง):** https://weerinrada.github.io/thamthoe-site/ — เผยแพร่ด้วย GitHub Actions (`.github/workflows/pages.yml`) จาก `dist/` เท่านั้น ต้องตั้งค่า Pages → Build and deployment → Source เป็น **GitHub Actions**
+- **Netlify (หลัก):** https://thamthoe.netlify.app — รัน `npm run build` แล้ว publish `dist/` ตาม `netlify.toml` พร้อม header `X-Content-Type-Options`, `Referrer-Policy` และ `Cache-Control` สำหรับ `index.html`/`sw.js` เป็นโดเมน canonical (`<link rel="canonical">` ชี้มาที่นี่)
+- **GitHub Pages (สำรอง):** https://weerinrada.github.io/thamthoe-site/ — เผยแพร่ด้วย GitHub Actions (`.github/workflows/pages.yml`) จาก `dist/` เท่านั้น ต้องตั้งค่า Pages → Build and deployment → Source เป็น **GitHub Actions** (ตั้งไว้แล้ว) หน้านี้เป็นสำเนาสำรองและประกาศ canonical ไปที่ Netlify แต่ข้อมูลใน `localStorage` ของแต่ละ origin แยกกัน
 - `.github/workflows/test.yml` รัน `npm test` ทุกครั้งที่ push หรือเปิด PR เข้า `main`
 - `deploy.sh` เป็นตัวช่วยรันทดสอบแล้ว commit/push ขึ้น `main` (จากนั้น Netlify และ GitHub Actions จะ build และอัปเดตเอง)
 
