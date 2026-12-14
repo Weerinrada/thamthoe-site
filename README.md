@@ -33,7 +33,9 @@
 | `scripts/test-wake-lock.mjs`         | ทดสอบ helper ของ Screen Wake Lock แบบแยกหน่วย                                                                      |
 | `scripts/test-practice-seams.mjs`    | ทดสอบ payload ของครั้งฝึก เวลาสวดมนต์จาก timestamp เป้าหมายการส่งต่อไปสวดเมตตา และการเขียน/ลบข้อมูลในเครื่อง (รวมกรณีพื้นที่เต็ม)   |
 | `scripts/build.mjs`                  | สร้าง `dist/` ที่มีเฉพาะไฟล์สำหรับผู้ใช้ แล้วตรวจว่าไม่มีไฟล์ภายในหลุดเข้าไป                                                      |
-| `robots.txt`                         | อนุญาตให้ค้นหา index เว็บไซต์ทั้งหมด                                                                                     |
+| `robots.txt`                         | อนุญาตให้ค้นหา index เว็บไซต์ทั้งหมด และชี้ไปที่ `sitemap.xml`                                                               |
+| `sitemap.xml`                        | รายการ URL สำหรับ search engine (โดเมน canonical: Netlify)                                                         |
+| `LICENSE`                            | สัญญาอนุญาต ISC ของโค้ด (ไม่ถูกเผยแพร่บนเว็บ)                                                                            |
 | `netlify.toml`                       | ตั้งค่า deploy บน Netlify (build → `dist/`) พร้อม header ความปลอดภัย                                                   |
 | `deploy.sh`                          | สคริปต์ช่วย deploy ขึ้น GitHub (ไม่ได้ถูกเผยแพร่บนเว็บ)                                                                     |
 | `internal/`                          | โน้ตและไฟล์ตรวจสอบภายใน (gitignore ไว้ ไม่ถูกเผยแพร่)                                                                   |
@@ -71,7 +73,7 @@ npm run build   # สร้าง dist/ ที่มีเฉพาะไฟล�
 
 ## การ deploy
 
-เป็น static site ที่มีขั้นตอน build สั้น ๆ: `npm run build` จะคัดลอกเฉพาะไฟล์สำหรับผู้ใช้ (`index.html`, `sw.js`, manifest, ไอคอน, `splash/`, `robots.txt`) ไปไว้ใน `dist/` แล้วโฮสต์เผยแพร่เฉพาะโฟลเดอร์นั้น ไฟล์ภายในอย่าง `README.md`, `package.json`, `scripts/` และ `internal/` จึงไม่ถูกเผยแพร่บนเว็บ
+เป็น static site ที่มีขั้นตอน build สั้น ๆ: `npm run build` จะคัดลอกเฉพาะไฟล์สำหรับผู้ใช้ (`index.html`, `sw.js`, manifest, ไอคอน, `splash/`, `robots.txt`, `sitemap.xml`) ไปไว้ใน `dist/` แล้วโฮสต์เผยแพร่เฉพาะโฟลเดอร์นั้น ไฟล์ภายในอย่าง `README.md`, `package.json`, `scripts/` และ `internal/` จึงไม่ถูกเผยแพร่บนเว็บ
 
 - **Netlify (หลัก):** https://thamthoe.netlify.app — รัน `npm run build` แล้ว publish `dist/` ตาม `netlify.toml` พร้อม header `X-Content-Type-Options`, `Referrer-Policy` และ `Cache-Control` สำหรับ `index.html`/`sw.js` เป็นโดเมน canonical (`<link rel="canonical">` ชี้มาที่นี่)
 - **GitHub Pages (สำรอง):** https://weerinrada.github.io/thamthoe-site/ — เผยแพร่ด้วย GitHub Actions (`.github/workflows/pages.yml`) จาก `dist/` เท่านั้น ต้องตั้งค่า Pages → Build and deployment → Source เป็น **GitHub Actions** (ตั้งไว้แล้ว) หน้านี้เป็นสำเนาสำรองและประกาศ canonical ไปที่ Netlify แต่ข้อมูลใน `localStorage` ของแต่ละ origin แยกกัน
@@ -79,6 +81,10 @@ npm run build   # สร้าง dist/ ที่มีเฉพาะไฟล�
 - `deploy.sh` เป็นตัวช่วยรันทดสอบแล้ว commit/push ขึ้น `main` (จากนั้น Netlify และ GitHub Actions จะ build และอัปเดตเอง)
 
 เมื่ออัปเดต `index.html` ให้เพิ่มเลข `VERSION` ใน `sw.js` ด้วย เพื่อให้เครื่องล้างแคชเก่าแล้วโหลดไฟล์ใหม่
+
+## ลิขสิทธิ์
+
+โค้ดของแอปอยู่ภายใต้ [ISC License](LICENSE) — ใช้งาน แก้ไข และแจกจ่ายได้ฟรีโดยคงข้อความลิขสิทธิ์ไว้ เนื้อหาบทสวดและคำแปลใช้เพื่อการปฏิบัติธรรมและเผยแพร่ฟรี
 
 ## วิธีใช้งานสำหรับผู้ใช้ฟรี (User Guide)
 
