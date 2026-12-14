@@ -18,6 +18,7 @@ const FILES = [
   "icon-maskable-512.png",
   "apple-touch-icon.png",
   "robots.txt",
+  "sitemap.xml",
 ];
 const DIRS = ["splash"];
 
