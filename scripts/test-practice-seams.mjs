@@ -664,6 +664,156 @@ function netHarness({ onLine = true, fetchImpl }) {
   check("the hanging request is only tried once", calls.fetch === 1);
 }
 
+// --- automatic backup schedule -------------------------------------------
+// The auto-backup helpers decide when to snapshot and when to nudge the user.
+const bakStart = bundle.indexOf("var _AUTO_CFG_KEY=");
+const bakEnd = bundle.indexOf("var _NET_TIMEOUT_MS=", bakStart);
+if (bakStart < 0 || bakEnd < bakStart) {
+  console.error("FAIL: automatic backup helpers not found in index.html");
+  process.exit(1);
+}
+const bakSrc = bundle.slice(bakStart, bakEnd);
+
+function bakHarness({ stored = null, records = null } = {}) {
+  const events = [];
+  const store = new Map();
+  if (stored) store.set("thamtoe_autobackup_cfg_v1", JSON.stringify(stored));
+  if (records) store.set("thamtoe_records_v1", records);
+  const ls = {
+    getItem: (key) => (store.has(key) ? store.get(key) : null),
+    setItem: (key, value) => store.set(key, String(value)),
+    removeItem: (key) => store.delete(key),
+  };
+  const ctx = vm.createContext({
+    console,
+    localStorage: ls,
+    navigator: { onLine: true },
+    _TK: "thamtoe_records_v1",
+    window: { dispatchEvent: (event) => events.push(event) },
+    CustomEvent: class {
+      constructor(type, init) {
+        this.type = type;
+        this.detail = init && init.detail;
+      }
+    },
+  });
+  vm.runInContext(bakSrc, ctx);
+  return { ctx, store, events };
+}
+
+{
+  const { ctx } = bakHarness();
+  const DAY = 86400000;
+  const now = Date.parse("2026-12-15T10:00:00.000Z");
+  check(
+    "a device with no snapshot is due",
+    ctx.thamtoeBackupDue(0, now, 7) === true
+  );
+  check(
+    "a recent snapshot is not due",
+    ctx.thamtoeBackupDue(now - 6 * DAY, now, 7) === false
+  );
+  check(
+    "a snapshot at the interval is due",
+    ctx.thamtoeBackupDue(now - 7 * DAY, now, 7) === true
+  );
+  check(
+    "an unset day count falls back to a week",
+    ctx.thamtoeBackupDue(now - 2 * DAY, now, 0) === false
+  );
+}
+
+{
+  const { ctx } = bakHarness();
+  const DAY = 86400000;
+  const now = Date.parse("2026-12-15T10:00:00.000Z");
+  check(
+    "automatic backup on means no reminder",
+    ctx.thamtoeBackupReminder(true, 0, 0, now) === false
+  );
+  check(
+    "no automatic backup and no export means a reminder",
+    ctx.thamtoeBackupReminder(false, 0, 0, now) === true
+  );
+  check(
+    "a recent manual export silences the reminder",
+    ctx.thamtoeBackupReminder(false, now - 13 * DAY, 0, now) === false
+  );
+  check(
+    "an old manual export brings the reminder back",
+    ctx.thamtoeBackupReminder(false, now - 15 * DAY, 0, now) === true
+  );
+  check(
+    "a snoozed reminder stays hidden",
+    ctx.thamtoeBackupReminder(false, 0, now + 2 * DAY, now) === false
+  );
+}
+
+{
+  const { ctx } = bakHarness();
+  const cfg = ctx.thamtoeAutoBackupCfg();
+  check("automatic backup is on by default", cfg.enabled === true);
+  check("the default interval is a week", cfg.days === 7);
+}
+
+{
+  const { ctx } = bakHarness({ stored: { enabled: false, days: 3 } });
+  const cfg = ctx.thamtoeAutoBackupCfg();
+  check(
+    "a saved preference is read back",
+    cfg.enabled === false && cfg.days === 3
+  );
+}
+
+{
+  const { ctx, store, events } = bakHarness({
+    stored: { enabled: true, days: 1 },
+    records: '{"thamtoe_journal":[]}',
+  });
+  const wrote = ctx.thamtoeAutoBackupTick();
+  const snap = JSON.parse(store.get("thamtoe_backup_v1") || "null");
+  check("the tick writes a snapshot", wrote === true && !!snap && !!snap.data);
+  check(
+    "the snapshot records when it was taken",
+    !!snap && !isNaN(Date.parse(snap.at))
+  );
+  check(
+    "the snapshot announces itself to the UI",
+    events.length === 1 && events[0].type === "thamtoe-autobackup"
+  );
+  check(
+    "a second tick waits for the interval",
+    ctx.thamtoeAutoBackupTick() === false
+  );
+}
+
+{
+  const { ctx, store } = bakHarness({
+    stored: { enabled: false, days: 1 },
+    records: '{"thamtoe_journal":[]}',
+  });
+  check(
+    "a disabled schedule writes nothing",
+    ctx.thamtoeAutoBackupTick() === false
+  );
+  check(
+    "a disabled schedule leaves storage empty",
+    !store.has("thamtoe_backup_v1")
+  );
+}
+
+{
+  const { ctx, store } = bakHarness({ stored: { enabled: true, days: 1 } });
+  check(
+    "no records means nothing to back up",
+    ctx.thamtoeAutoBackupTick() === false
+  );
+  check(
+    "no snapshot is written without records",
+    !store.has("thamtoe_backup_v1")
+  );
+}
+
 // --- hash routes ---------------------------------------------------------
 {
   const route = (hash) => {
