@@ -664,6 +664,216 @@ function netHarness({ onLine = true, fetchImpl }) {
   check("the hanging request is only tried once", calls.fetch === 1);
 }
 
+// --- bell synthesis ------------------------------------------------------
+const bellStart = bundle.indexOf("var _bellAudioCtx=null;");
+const bellEnd = bundle.indexOf("var yl=10;", bellStart);
+if (bellStart < 0 || bellEnd < bellStart) {
+  console.error("FAIL: bell synthesis seam not found in index.html");
+  process.exit(1);
+}
+const bellSrc = bundle.slice(bellStart, bellEnd);
+
+function bellHarness({ ctorThrows = false } = {}) {
+  const calls = {
+    contexts: 0,
+    oscillators: [],
+    gains: [],
+    connects: [],
+    starts: [],
+    stops: [],
+  };
+
+  class FakeParam {
+    constructor(owner) {
+      this.owner = owner;
+      this.value = 0;
+      this.events = [];
+    }
+    setValueAtTime(value, time) {
+      this.events.push(["set", value, time]);
+      return this;
+    }
+    exponentialRampToValueAtTime(value, time) {
+      this.events.push(["exp", value, time]);
+      return this;
+    }
+  }
+
+  class FakeGain {
+    constructor(ctx) {
+      this.ctx = ctx;
+      this.kind = "gain";
+      this.gain = new FakeParam(this);
+      calls.gains.push(this);
+    }
+    connect(dest) {
+      calls.connects.push([this, dest]);
+      return dest;
+    }
+  }
+
+  class FakeOscillator {
+    constructor(ctx) {
+      this.ctx = ctx;
+      this.kind = "osc";
+      this.type = "sine";
+      this.frequency = new FakeParam(this);
+      this.detune = new FakeParam(this);
+      calls.oscillators.push(this);
+    }
+    connect(dest) {
+      calls.connects.push([this, dest]);
+      return dest;
+    }
+    start(time) {
+      calls.starts.push([this, time]);
+    }
+    stop(time) {
+      calls.stops.push([this, time]);
+    }
+  }
+
+  class FakeAudioContext {
+    constructor() {
+      if (ctorThrows) throw new Error("no audio");
+      calls.contexts++;
+      this.state = "running";
+      this.currentTime = 12.5;
+      this.destination = { name: "destination" };
+    }
+    createOscillator() {
+      return new FakeOscillator(this);
+    }
+    createGain() {
+      return new FakeGain(this);
+    }
+    resume() {
+      this.state = "running";
+      return Promise.resolve();
+    }
+  }
+
+  const ctx = vm.createContext({
+    console,
+    window: { AudioContext: FakeAudioContext },
+  });
+  vm.runInContext(bellSrc, ctx);
+  return { ctx, calls };
+}
+
+{
+  const { ctx } = bellHarness();
+  const plan = ctx.thamtoeBellPlan();
+  check("the bell is tuned around a 660 Hz fundamental", plan.freq === 660);
+  check(
+    "the bell has a hum partial below the fundamental",
+    plan.partials.some((p) => p[0] === 0.5)
+  );
+  check(
+    "the bell has a nominal partial at twice the fundamental",
+    plan.partials.some((p) => p[0] === 2)
+  );
+  check(
+    "the bell is built from at least eight partials",
+    plan.partials.length >= 8
+  );
+  check(
+    "upper partials decay faster than the hum",
+    plan.partials[0][2] > plan.partials[plan.partials.length - 1][2]
+  );
+  check(
+    "the plan length covers a long resonant tail",
+    plan.partials.some((p) => p[2] >= 4)
+  );
+}
+
+{
+  const { ctx, calls } = bellHarness();
+  // Drive the fake audio context through _bellCtx so the real code path runs.
+  const real = ctx._bellCtx();
+  check("the audio context is created once", calls.contexts === 1);
+  const dur = ctx.thamtoeRing(real, 5);
+  check(
+    "one buffered source per partial is scheduled",
+    calls.oscillators.length === ctx.thamtoeBellPlan().partials.length
+  );
+  check(
+    "every partial is a sine wave",
+    calls.oscillators.every((o) => o.type === "sine")
+  );
+  check(
+    "every partial starts together",
+    calls.starts.every(([, t]) => t === 5)
+  );
+  check(
+    "every partial stops after it rings",
+    calls.stops.every(([o, t]) => t > 5)
+  );
+  check(
+    "the strike has a short attack",
+    calls.oscillators[0].frequency.events[0][1] > 0 &&
+      calls.gains.some((g) =>
+        g.gain.events.some(
+          (e) => e[0] === "exp" && e[1] > 0 && e[2] === 5 + 0.005
+        )
+      )
+  );
+  check(
+    "partials decay to near silence",
+    calls.gains
+      .filter((g) => g !== calls.gains[0])
+      .every((g) => g.gain.events.some((e) => e[0] === "exp" && e[1] < 0.001))
+  );
+  check(
+    "there is one master gain feeding the destination",
+    calls.gains.length === ctx.thamtoeBellPlan().partials.length + 1 &&
+      calls.connects.some(
+        ([src, dest]) => src === calls.gains[0] && dest === real.destination
+      )
+  );
+  check(
+    "every partial is mixed through the master gain",
+    calls.connects
+      .filter(([src]) => src.kind === "osc")
+      .every(([, dest]) => dest.kind === "gain" && dest !== calls.gains[0])
+  );
+  check("the ringing lasts longer than the old 2.7 seconds", dur >= 4.2, dur);
+  check(
+    "the longest partial is the hum",
+    ctx.thamtoeBellPlan().partials[0][2] ===
+      Math.max(...ctx.thamtoeBellPlan().partials.map((p) => p[2]))
+  );
+  check(
+    "some partials are detuned for slow beating",
+    ctx.thamtoeBellPlan().partials.some((p) => p[3] !== 0)
+  );
+}
+
+{
+  const { ctx, calls } = bellHarness();
+  const first = ctx._bellCtx();
+  const second = ctx._bellCtx();
+  check(
+    "the audio context is reused between rings",
+    first === second && calls.contexts === 1
+  );
+}
+
+{
+  const { ctx } = bellHarness({ ctorThrows: true });
+  check(
+    "a missing audio engine returns null instead of throwing",
+    ctx._bellCtx() === null
+  );
+  let threw = false;
+  try {
+    ctx.ml();
+  } catch (e) {
+    threw = true;
+  }
+  check("ml stays quiet when audio is unavailable", threw === false);
+}
+
 // --- automatic backup schedule -------------------------------------------
 // The auto-backup helpers decide when to snapshot and when to nudge the user.
 const bakStart = bundle.indexOf("var _AUTO_CFG_KEY=");
