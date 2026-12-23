@@ -78,6 +78,7 @@ const requiredFeatures = [
   '"aria-current"',
   "thamtoe-update-ready",
   "thamtoe_ios_tip_dismissed",
+  "thamtoeBellPlan(",
 ];
 for (const label of requiredFeatures) {
   if (!html.includes(label)) {
