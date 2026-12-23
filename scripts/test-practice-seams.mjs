@@ -785,6 +785,19 @@ function bellHarness({ ctorThrows = false } = {}) {
     "the plan length covers a long resonant tail",
     plan.partials.some((p) => p[2] >= 4)
   );
+  check(
+    "the bell keeps a bright partial above 4 kHz",
+    plan.partials.some((p) => p[0] >= 4 && p[1] >= 0.05)
+  );
+  check(
+    "the highest air partial reaches 6x the fundamental",
+    plan.partials.some((p) => p[0] >= 6)
+  );
+  check(
+    "the upper partials stay audible in the first second",
+    plan.partials.filter((p) => p[0] >= 2).reduce((sum, p) => sum + p[1], 0) >=
+      0.4
+  );
 }
 
 {
